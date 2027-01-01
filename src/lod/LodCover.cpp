@@ -51,9 +51,11 @@ size_t CoverIndex::count(Cover c) const
 	return static_cast<size_t>(std::ranges::count_if(byMaterial_, [&](auto& kv) { return kv.second == c; }));
 }
 
-const char* coverShapeName(Cover c)
+const char* coverShapeName(Cover c, bool hd)
 {
-	return c == Cover::Snow ? "objsnow" : c == Cover::Ash ? "objash" : "obj";
+	if (c == Cover::Snow)
+		return hd ? "objsnowHD" : "objsnow";
+	return c == Cover::Ash ? "objash" : "obj";
 }
 
 }

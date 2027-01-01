@@ -306,6 +306,7 @@ struct RefOutcome {
 	const world::Worldspace* world = nullptr;  // where the ref is placed (the chunk's or a merged child)
 	Kind kind{};
 	bool large = false;
+	bool generated = false;
 	struct Span {
 		uint32_t shape, first, count;  // vertices this ref put in an output shape
 	};
@@ -353,7 +354,7 @@ float chunkScale(int level);
 uint32_t chunkSegmentCount(int level);
 // Shape names the chunk builder gives (coverShapeName, objpassthru, treepassthru); the writer
 // appends -LargeRef to shapes in the large-ref ring.
-inline constexpr std::array<std::string_view, 5> kObjectLodShapeNames{"obj", "objsnow", "objash", "objpassthru", "treepassthru"};
+inline constexpr std::array<std::string_view, 6> kObjectLodShapeNames{"obj", "objsnow", "objsnowHD", "objash", "objpassthru", "treepassthru"};
 
 // <world>.<level>.<x>.<y>.bto, the object chunk file name (any case).
 struct ChunkName {

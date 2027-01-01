@@ -303,9 +303,18 @@ std::vector<nif::Mesh> FullModelMaterials::dress(const std::vector<nif::Mesh>& l
 					// re-tone or stitch it instead of keeping the raw vanilla sheet.
 					matched = !isLodTexture(texturesPath(same->diffuse));
 				}
-				// Vertex colours follow the full shape(s) this LOD shape stands for.
-				if (s.byName ? !s.byName->colored : !s.byTexture.empty() && std::ranges::none_of(s.byTexture, &FullShape::colored))
-					m.colors.clear();
+				// Vertex RGB follows the full shape(s) this LOD shape stands for, while preserving
+				// authored vertex alpha (e.g. HD mountain snow LODs: 0.50 heavy, 0.40 light).
+				if (s.byName ? !s.byName->colored : !s.byTexture.empty() && std::ranges::none_of(s.byTexture, &FullShape::colored)) {
+					const bool keepAlpha = (m.material.flags1 & 0x08u) != 0 &&
+						std::ranges::any_of(m.colors, [](const std::array<float, 4>& c) { return c[3] < 0.99f; });
+					if (keepAlpha) {
+						for (auto& c : m.colors)
+							c[0] = c[1] = c[2] = 1.0f;
+					} else {
+						m.colors.clear();
+					}
+				}
 			}
 			if (!matched) {
 				const std::string curDiffuse = texturesPath(tex[0]);

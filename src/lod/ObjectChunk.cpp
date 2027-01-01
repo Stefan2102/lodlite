@@ -21,10 +21,26 @@ namespace {
 	constexpr float kCell = 4096.0f;
 
 	// LOD shader flags, as in the engine-format chunks.
+	constexpr uint32_t kSlsf1VertexAlpha = 0x00000008;
 	constexpr uint32_t kObjFlags1 = 0x80000300;   // ZBuffer_Test | Receive_Shadows | Cast_Shadows
 	constexpr uint32_t kObjFlags2 = 0x00000025;   // ZBuffer_Write | LOD_Objects | Vertex_Colors
+	constexpr uint32_t kObjHdFlags2 = 0x80000021; // ZBuffer_Write | Vertex_Colors | HD_LOD_Objects
 	constexpr uint32_t kPassFlags1 = 0x80000000;  // ZBuffer_Test
 	constexpr uint32_t kPassFlags2 = 0x00000021;  // ZBuffer_Write | Vertex_Colors
+
+	// Shipped HD mountain snow LODs (*_lod_0h / *_lod_0l) set SLSF1_Vertex_Alpha and encode the
+	// LODOBJECTSHD snow bias in vertex alpha (0.50 heavy, ~0.40 light, 0.00 bare; never 1.0).
+	// AutoLod full-model simplifications (e.g. ERM rocks with [0.0, 1.0] blend masks) and meshes
+	// with alpha = 1.0 must stay on regular objsnow: in LODOBJECTSHD, alpha = 1.0 adds +1.25 snow.
+	bool isHdSnowLodPart(const nif::Mesh& m)
+	{
+		if ((m.material.flags1 & kSlsf1VertexAlpha) == 0 || m.colors.empty())
+			return false;
+		float maxAlpha = 0.0f;
+		for (const auto& c : m.colors)
+			maxAlpha = std::max(maxAlpha, c[3]);
+		return maxAlpha <= 0.60f;
+	}
 
 	Mat3 mul(const Mat3& a, const Mat3& b)
 	{
@@ -1038,6 +1054,7 @@ std::optional<RefOutcome> classifyRef(const ChunkRequest& req, const ChunkRef& c
 	if (auto c = refLodModel(base, r->scale, req.level, req.lodModels, *req.assets, meshes, req.autoLod, swaps)) {
 		o.model = std::move(c->path);
 		o.source = c->source;
+		o.generated = c->generated;
 		generated = c->generated;
 		brokenLodFallback = c->brokenLodFallback;
 	}
@@ -1182,6 +1199,7 @@ std::vector<nif::LodShape> buildObjectChunk(const ChunkRequest& req, MeshCache& 
 			const auto& outcome = st.outcomes[outcomeIdx];
 			const Cover cover = pass || !req.covers ? Cover::None
 				: req.covers->of(*outcome.base, outcome.id, outcome.ref ? outcome.ref->base : 0, req.winterSnow);  // no passthru snow shape
+			const bool hdSnow = !pass && cover == Cover::Snow && !outcome.generated && isHdSnowLodPart(m);
 			// A part inside one texture repeat draws from the atlas page that holds its texture.
 			const AtlasSlot* placed = nullptr;
 			std::array<float, 2> shift{};
@@ -1253,12 +1271,12 @@ std::vector<nif::LodShape> buildObjectChunk(const ChunkRequest& req, MeshCache& 
 					rawNormal = tilingLodTexturePath(normPath);
 				}
 			}
-			const std::string key = placed ? std::format("atlas {}|{}|{}|{}", placed->page, pass, large, static_cast<int>(cover))
-										   : std::format("{}|{}|{}|{}|{}", lower(rawDiffuse), lower(rawNormal), pass, large, static_cast<int>(cover));
+			const std::string key = placed ? std::format("atlas {}|{}|{}|{}|{}", placed->page, pass, large, static_cast<int>(cover), hdSnow)
+										   : std::format("{}|{}|{}|{}|{}|{}", lower(rawDiffuse), lower(rawNormal), pass, large, static_cast<int>(cover), hdSnow);
 			auto slot = open.find(key);
 			if (slot == open.end() || !nif::shapeHasRoom(out[slot->second], used.size(), tris.size())) {
 				nif::LodShape s;
-				s.name = pass ? "objpassthru" : coverShapeName(cover);
+				s.name = pass ? "objpassthru" : coverShapeName(cover, hdSnow);
 				s.diffuse = placed ? req.atlas->diffusePath(placed->page) : rawDiffuse;
 				s.normal = placed ? req.atlas->normalPath(placed->page) : rawNormal;
 				if (!placed) {
@@ -1270,7 +1288,7 @@ std::vector<nif::LodShape> buildObjectChunk(const ChunkRequest& req, MeshCache& 
 					}
 				}
 				s.flags1 = pass ? kPassFlags1 : kObjFlags1;
-				s.flags2 = pass ? kPassFlags2 : kObjFlags2;
+				s.flags2 = pass ? kPassFlags2 : hdSnow ? kObjHdFlags2 : kObjFlags2;
 				s.largeRef = large;
 				out.push_back(std::move(s));
 				slot = open.insert_or_assign(key, out.size() - 1).first;

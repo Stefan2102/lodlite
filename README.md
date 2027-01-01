@@ -2,7 +2,7 @@
 
 **The zero-plugin, incremental distant LOD engine and universal SKSE runtime for Skyrim SE / AE / GOG + Mod Organizer 2**, by **Mentally0Unstable**.
 
-> **Version 0.11.1 — Full Release Candidate**
+> **Version 0.11.2 — Full Release Candidate**
 > One universal SKSE DLL covering **Skyrim SE 1.5.97, AE 1.6.x, GOG (1.6.659 / 1.6.1179), and AE 1.7.x (1.7.99 / 1.7.104+)** + **Mod Organizer 2**.
 > All core features are implemented and audited; `0.11.x-rc` is soaking in the wild to catch any remaining edge cases before `1.0.0`.
 

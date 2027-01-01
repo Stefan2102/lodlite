@@ -374,7 +374,7 @@ std::vector<uint8_t> writeObjectLod(const std::vector<LodShape>& shapes, const s
 
 std::vector<uint8_t> writeStaticModel(const std::vector<LodShape>& shapes, const std::array<float, 3>& origin, const std::string& rootName)
 {
-	constexpr uint32_t kLodShaderFlags2 = 0x2 | 0x4 | 0x4000000;  // LOD_Landscape, LOD_Objects, HD_LOD_Objects
+	constexpr uint32_t kLodShaderFlags2 = 0x2 | 0x4 | 0x4000000 | 0x80000000u;  // LOD_Landscape, LOD_Objects, HD_LOD_Objects
 	NiVersion ver = NiVersion::getSSE();
 	NifFile nif;
 	nif.Create(ver);

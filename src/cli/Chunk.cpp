@@ -195,6 +195,7 @@ int chunk(const Args& a)
 	const auto tb = std::chrono::steady_clock::now();
 	auto shapes = lod::buildObjectChunk(req, meshes, &st);
 	std::println("built in {:.1f} s", secondsSince(tb));
+	std::unique_ptr<lod::TreeImpostorCache> treeCache;
 	std::optional<lod::TreeAtlas> treeAtlas;
 	std::unique_ptr<lod::ImpostorSet> impostors;
 	const std::string atlasPath = lod::treeAtlasPath(a.world);
@@ -218,7 +219,8 @@ int chunk(const Args& a)
 	}
 	else if (a.trees && !st.trees.empty()) {
 		gpu = render::Gpu::create();
-		lod::TreeImpostorCache cache(assets, *gpu, a.cache, treeBakeConfig(a, assets), pbr.get());
+		treeCache = std::make_unique<lod::TreeImpostorCache>(assets, *gpu, a.cache, treeBakeConfig(a, assets), pbr.get());
+		auto& cache = *treeCache;
 		const lod::TreeLodRules rules;
 		const auto used = lod::billboardSet(st.trees, cache, rules);
 		std::set<std::string> models;

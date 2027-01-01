@@ -3,9 +3,10 @@
 // (DNAM -> MATO) is projected onto its upward faces. The engine does the same for object LOD,
 // by shape name (SkyrimSE.exe, the BTO loader): shapes named objsnow / objash (and -LargeRef) get
 // the default objects SnowLODMaterial / AshLODMaterial (ash falls back to snow when a game has no
-// ash), faces up to fLODSnowThresholdAngle:Terrain. The HD variants (objsnowHD, SnowLODMaterialHD,
-// fHDLODSnowThresholdAngle) are not used: tried 2026-11-20 on full-texture snow shapes (flags2
-// 0x80000021, as DynDOLOD writes them) and it put large white patches over mountains in game.
+// ash), faces up to fLODSnowThresholdAngle:Terrain. Shipped HD mountain snow LODs (*_lod_0h /
+// *_lod_0l) set SLSF1_Vertex_Alpha and encode their LODOBJECTSHD snow bias in vertex alpha
+// (0.50 heavy, ~0.40 light); those go into objsnowHD (flags2 0x80000021, SnowLODMaterialHD,
+// fHDLODSnowThresholdAngle) with their vertex alpha preserved, matching vanilla and DynDOLOD.
 // There is no alpha-tested (passthru) snow shape.
 //
 // Which materials are snow or ash: the engine's LOD only has those two, and a MATO record has no
@@ -34,7 +35,7 @@ private:
 	std::unordered_map<uint32_t, Cover> byMaterial_;
 };
 
-// Shape name stem for object LOD: obj, objsnow, objash (the writer appends -LargeRef).
-const char* coverShapeName(Cover c);
+// Shape name stem for object LOD: obj, objsnow, objsnowHD, objash (the writer appends -LargeRef).
+const char* coverShapeName(Cover c, bool hd = false);
 
 }
